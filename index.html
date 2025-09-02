@@ -1,0 +1,475 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mood Journal AI - Emotional Mood Tracker</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background: linear-gradient(135deg, #6e8efb, #a777e3);
+            color: #333;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        header {
+            text-align: center;
+            padding: 30px 0;
+            color: white;
+        }
+
+        header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.2);
+        }
+
+        header p {
+            font-size: 1.2rem;
+            max-width: 600px;
+            margin: 0 auto;
+        }
+
+        .app-container {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 20px;
+            margin-top: 20px;
+        }
+
+        .card {
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+            padding: 25px;
+            flex: 1;
+            min-width: 300px;
+        }
+
+        .journal-form {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .journal-form h2 {
+            margin-bottom: 20px;
+            color: #6e8efb;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        textarea {
+            height: 150px;
+            padding: 15px;
+            border: 2px solid #ddd;
+            border-radius: 10px;
+            resize: none;
+            margin-bottom: 20px;
+            font-size: 1rem;
+            transition: border-color 0.3s;
+        }
+
+        textarea:focus {
+            outline: none;
+            border-color: #a777e3;
+        }
+
+        button {
+            background: linear-gradient(to right, #6e8efb, #a777e3);
+            color: white;
+            border: none;
+            padding: 12px 20px;
+            border-radius: 10px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+        }
+
+        .result-container {
+            margin-top: 20px;
+            padding: 20px;
+            border-radius: 10px;
+            background: #f8f9fa;
+            display: none;
+        }
+
+        .mood-result {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .mood-emoji {
+            font-size: 3rem;
+        }
+
+        .mood-text {
+            font-size: 1.2rem;
+            font-weight: 600;
+        }
+
+        .mood-score {
+            margin-left: auto;
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: #6e8efb;
+        }
+
+        .stats-container {
+            margin-top: 20px;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+            margin-top: 15px;
+        }
+
+        .stat-box {
+            background: linear-gradient(135deg, #6e8efb, #a777e3);
+            color: white;
+            padding: 15px;
+            border-radius: 10px;
+            text-align: center;
+        }
+
+        .stat-value {
+            font-size: 1.8rem;
+            font-weight: 700;
+            margin: 5px 0;
+        }
+
+        .stat-label {
+            font-size: 0.9rem;
+        }
+
+        .chart-container {
+            margin-top: 30px;
+            position: relative;
+            height: 300px;
+        }
+
+        .history-container {
+            margin-top: 20px;
+        }
+
+        .history-item {
+            padding: 15px;
+            border-bottom: 1px solid #eee;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .history-item:last-child {
+            border-bottom: none;
+        }
+
+        .history-emoji {
+            font-size: 1.5rem;
+        }
+
+        .history-text {
+            flex: 1;
+        }
+
+        .history-date {
+            color: #888;
+            font-size: 0.9rem;
+        }
+
+        footer {
+            text-align: center;
+            margin-top: 40px;
+            color: white;
+            padding: 20px;
+        }
+
+        @media (max-width: 768px) {
+            .app-container {
+                flex-direction: column;
+            }
+            
+            header h1 {
+                font-size: 2rem;
+            }
+            
+            .card {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1><i class="fas fa-heart"></i> Mood Journal AI</h1>
+            <p>Track your emotional well-being with AI-powered sentiment analysis</p>
+        </header>
+
+        <div class="app-container">
+            <div class="card">
+                <div class="journal-form">
+                    <h2><i class="fas fa-pencil-alt"></i> How are you feeling today?</h2>
+                    <textarea id="journal-entry" placeholder="Write about your day, your feelings, or anything on your mind..."></textarea>
+                    <button id="analyze-btn">Analyze My Mood</button>
+                </div>
+
+                <div id="result-container" class="result-container">
+                    <div class="mood-result">
+                        <div id="mood-emoji" class="mood-emoji">😊</div>
+                        <div id="mood-text" class="mood-text">You're feeling happy!</div>
+                        <div id="mood-score" class="mood-score">65%</div>
+                    </div>
+                </div>
+
+                <div class="stats-container">
+                    <h2><i class="fas fa-chart-line"></i> Your Mood Statistics</h2>
+                    <div class="stats-grid">
+                        <div class="stat-box">
+                            <div class="stat-value">14</div>
+                            <div class="stat-label">Entries</div>
+                        </div>
+                        <div class="stat-box">
+                            <div class="stat-value">72%</div>
+                            <div class="stat-label">Average Mood</div>
+                        </div>
+                        <div class="stat-box">
+                            <div class="stat-value">5</div>
+                            <div class="stat-label">Positive Days</div>
+                        </div>
+                        <div class="stat-box">
+                            <div class="stat-value">2</div>
+                            <div class="stat-label">Negative Days</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <h2><i class="fas fa-history"></i> Mood History</h2>
+                <div class="chart-container">
+                    <canvas id="mood-chart"></canvas>
+                </div>
+
+                <div class="history-container">
+                    <div class="history-item">
+                        <div class="history-emoji">😊</div>
+                        <div class="history-text">Had a great day with friends</div>
+                        <div class="history-date">Today</div>
+                    </div>
+                    <div class="history-item">
+                        <div class="history-emoji">😐</div>
+                        <div class="history-text">Feeling neutral about work</div>
+                        <div class="history-date">Yesterday</div>
+                    </div>
+                    <div class="history-item">
+                        <div class="history-emoji">😔</div>
+                        <div class="history-text">Not feeling well today</div>
+                        <div class="history-date">2 days ago</div>
+                    </div>
+                    <div class="history-item">
+                        <div class="history-emoji">😄</div>
+                        <div class="history-text">Finished my project successfully!</div>
+                        <div class="history-date">3 days ago</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <footer>
+            <p>Mood Journal AI - Emotional Wellness Tracker | SDG 4-3-2 Hackathon Project</p>
+        </footer>
+    </div>
+
+    <script>
+        // DOM Elements
+        const journalEntry = document.getElementById('journal-entry');
+        const analyzeBtn = document.getElementById('analyze-btn');
+        const resultContainer = document.getElementById('result-container');
+        const moodEmoji = document.getElementById('mood-emoji');
+        const moodText = document.getElementById('mood-text');
+        const moodScore = document.getElementById('mood-score');
+
+        // Chart initialization
+        const ctx = document.getElementById('mood-chart').getContext('2d');
+        const moodChart = new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
+                datasets: [{
+                    label: 'Mood Score',
+                    data: [65, 59, 70, 45, 72, 80, 65],
+                    borderColor: '#6e8efb',
+                    backgroundColor: 'rgba(110, 142, 251, 0.1)',
+                    tension: 0.4,
+                    fill: true
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        max: 100,
+                        ticks: {
+                            callback: function(value) {
+                                return value + '%';
+                            }
+                        }
+                    }
+                }
+            }
+        });
+
+        // Mood analysis function
+        analyzeBtn.addEventListener('click', () => {
+            const text = journalEntry.value.trim();
+            
+            if (text.length < 10) {
+                alert('Please write a bit more to get an accurate analysis (at least 10 characters)');
+                return;
+            }
+            
+            // Simulate API call to backend
+            simulateSentimentAnalysis(text);
+        });
+
+        // Simulate sentiment analysis (in a real app, this would call your Flask backend)
+        function simulateSentimentAnalysis(text) {
+            // Show loading state
+            moodEmoji.innerHTML = '⏳';
+            moodText.textContent = 'Analyzing your mood...';
+            moodScore.textContent = '';
+            resultContainer.style.display = 'block';
+            
+            // Simulate API delay
+            setTimeout(() => {
+                // This is a simplified simulation of sentiment analysis
+                // In a real application, this would be done via the Hugging Face API
+                
+                // Simple algorithm to determine mood based on keywords
+                const positiveWords = ['happy', 'joy', 'love', 'great', 'wonderful', 'excited', 'good', 'awesome', 'fantastic'];
+                const negativeWords = ['sad', 'angry', 'hate', 'bad', 'terrible', 'awful', 'horrible', 'depressed', 'anxious'];
+                
+                let positiveCount = 0;
+                let negativeCount = 0;
+                
+                const words = text.toLowerCase().split(/\s+/);
+                
+                words.forEach(word => {
+                    if (positiveWords.includes(word)) positiveCount++;
+                    if (negativeWords.includes(word)) negativeCount++;
+                });
+                
+                let score;
+                let emoji;
+                let mood;
+                
+                if (positiveCount > negativeCount) {
+                    score = 70 + Math.floor(Math.random() * 20); // 70-90%
+                    emoji = '😊';
+                    mood = 'positive';
+                } else if (negativeCount > positiveCount) {
+                    score = 30 - Math.floor(Math.random() * 20); // 10-30%
+                    emoji = '😔';
+                    mood = 'negative';
+                } else {
+                    score = 40 + Math.floor(Math.random() * 30); // 40-70%
+                    emoji = '😐';
+                    mood = 'neutral';
+                }
+                
+                // Ensure score is between 0 and 100
+                score = Math.max(0, Math.min(100, score));
+                
+                // Update UI with results
+                moodEmoji.innerHTML = emoji;
+                moodScore.textContent = `${score}%`;
+                
+                // Set mood text based on score
+                if (score >= 70) {
+                    moodText.textContent = "You're feeling positive!";
+                } else if (score >= 40) {
+                    moodText.textContent = "You're feeling neutral.";
+                } else {
+                    moodText.textContent = "You're feeling down.";
+                }
+                
+                // Add new data to chart
+                const newData = [...moodChart.data.datasets[0].data];
+                newData.push(score);
+                if (newData.length > 7) newData.shift();
+                
+                moodChart.data.datasets[0].data = newData;
+                moodChart.update();
+                
+                // Add to history
+                addToHistory(text, emoji, score);
+                
+            }, 1500); // Simulate network delay
+        }
+
+        // Add entry to history
+        function addToHistory(text, emoji, score) {
+            const historyContainer = document.querySelector('.history-container');
+            const historyItem = document.createElement('div');
+            historyItem.className = 'history-item';
+            
+            // Shorten text if too long
+            const shortenedText = text.length > 30 ? text.substring(0, 30) + '...' : text;
+            
+            historyItem.innerHTML = `
+                <div class="history-emoji">${emoji}</div>
+                <div class="history-text">${shortenedText}</div>
+                <div class="history-date">Just now</div>
+            `;
+            
+            historyContainer.insertBefore(historyItem, historyContainer.firstChild);
+            
+            // Limit to 10 history items
+            if (historyContainer.children.length > 10) {
+                historyContainer.removeChild(historyContainer.lastChild);
+            }
+        }
+
+        // Initialize with some demo data
+        window.addEventListener('load', () => {
+            // Simulate some past entries
+            const demoEntries = [
+                { text: "Had a great day with friends", mood: "😊", score: 80 },
+                { text: "Feeling neutral about work", mood: "😐", score: 60 },
+                { text: "Not feeling well today", mood: "😔", score: 30 },
+                { text: "Finished my project successfully!", mood: "😄", score: 90 }
+            ];
+            
+            demoEntries.forEach(entry => {
+                addToHistory(entry.text, entry.mood, entry.score);
+            });
+        });
+    </script>
+</body>
+</html>
