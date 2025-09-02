@@ -98,7 +98,7 @@ db_config = {
 
 # Hugging Face API configuration
 HF_API_URL = "https://api-inference.huggingface.co/models/j-hartmann/emotion-english-distilroberta-base"
-HF_API_TOKEN = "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"  # Replace with your actual token
+HF_API_TOKEN = os.environ.get("hf_vaEeBAlNiNAJQgkaNmahkhmqfsAZEYPbh")  # Replace with your actual token
 
 headers = {"Authorization": f"Bearer {HF_API_TOKEN}"}
 
